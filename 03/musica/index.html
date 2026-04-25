@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bendito Primo que Não Era Primo — Música</title>
+<meta name="theme-color" content="#f4d1a8">
+<meta name="description" content="Música do Capítulo 03: Bendito Primo que Não Era Primo.">
+<link rel="stylesheet" href="../../assets/player.css">
+<link rel="preload" as="audio" href="../../audios/03_musica.mp3">
+</head>
+<body class="player-page player-page--musica">
+<main class="player">
+  <header class="player__header">
+    <div class="player__kicker">Capítulo 03</div>
+    <h1 class="player__title">Bendito Primo que Não Era Primo</h1>
+    <div class="player__subtitle">Música do capítulo</div>
+  </header>
+
+  <button class="player__button" id="playBtn" aria-label="Tocar música">
+    <svg class="player__icon player__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    <svg class="player__icon player__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+  </button>
+
+  <div class="player__progress" aria-hidden="true">
+    <div class="player__progress-fill" id="progressFill"></div>
+  </div>
+  <div class="player__time" aria-hidden="true">
+    <span id="currentTime">0:00</span>
+    <span id="duration">0:00</span>
+  </div>
+
+  <div class="player__hint">Toque para ouvir.</div>
+
+  <audio id="audio" preload="auto" playsinline webkit-playsinline>
+    <source src="../../audios/03_musica.mp3" type="audio/mpeg">
+  </audio>
+</main>
+<script src="../../assets/player.js"></script>
+</body>
+</html>

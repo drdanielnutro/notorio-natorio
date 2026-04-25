@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vovó Leodina e a Lição dos Ovos — Narração</title>
+<meta name="theme-color" content="#e8dcc5">
+<meta name="description" content="Narração do Capítulo 05: Vovó Leodina e a Lição dos Ovos.">
+<link rel="stylesheet" href="../../assets/player.css">
+<link rel="preload" as="audio" href="../../audios/05_narracao.mp3">
+</head>
+<body class="player-page player-page--narracao">
+<main class="player">
+  <header class="player__header">
+    <div class="player__kicker">Capítulo 05</div>
+    <h1 class="player__title">Vovó Leodina e a Lição dos Ovos</h1>
+    <div class="player__subtitle">Narração da história</div>
+  </header>
+
+  <button class="player__button" id="playBtn" aria-label="Tocar narração">
+    <svg class="player__icon player__icon--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    <svg class="player__icon player__icon--pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+  </button>
+
+  <div class="player__progress" aria-hidden="true">
+    <div class="player__progress-fill" id="progressFill"></div>
+  </div>
+  <div class="player__time" aria-hidden="true">
+    <span id="currentTime">0:00</span>
+    <span id="duration">0:00</span>
+  </div>
+
+  <div class="player__hint">Toque para ouvir.</div>
+
+  <audio id="audio" preload="auto" playsinline webkit-playsinline>
+    <source src="../../audios/05_narracao.mp3" type="audio/mpeg">
+  </audio>
+</main>
+<script src="../../assets/player.js"></script>
+</body>
+</html>
