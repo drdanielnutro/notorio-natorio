@@ -9,21 +9,104 @@
 <meta name="theme-color" content="#120c08">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; gap: 1.2rem; padding: 1rem; background: #120c08; color: #e8dcc5; font-family: "Crimson Pro", Georgia, serif; text-align: center; }
+  html, body { height: 100%; }
+  body { display: grid; place-content: center; gap: 1.2rem; padding: 1rem; background: #120c08; color: #e8dcc5; font-family: "Crimson Pro", Georgia, serif; text-align: center; }
   h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 600; }
-  video { display: block; width: min(1200px, 100vw - 2rem, (100dvh - 9rem) * 16 / 9); aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
-  /* celular deitado: o vídeo inteiro ocupa a tela, sem precisar do modo tela cheia do aparelho */
+  /* o vídeo nunca é ampliado para preencher: aparece inteiro, com tarjas se a tela tiver outra proporção */
+  #palco { position: relative; width: min(1200px, 100vw - 2rem, (100vh - 9rem) * 16 / 9); width: min(1200px, 100vw - 2rem, (100dvh - 9rem) * 16 / 9); aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+  video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #grande { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border: 0; border-radius: 50%; background: rgba(18, 12, 8, .72); color: #f3e6cb; font-size: 34px; line-height: 84px; padding: 0 0 0 7px; cursor: pointer; }
+  #barra { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .5rem; padding: 1.6rem max(.7rem, env(safe-area-inset-right)) max(.4rem, env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left)); background: linear-gradient(transparent, rgba(0, 0, 0, .75)); transition: opacity .25s; }
+  #barra button { flex: none; min-width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+  #barra svg { width: 24px; height: 24px; fill: currentColor; display: block; margin: auto; }
+  #tempo { flex: 1; min-width: 0; height: 44px; accent-color: #d9b778; cursor: pointer; }
+  #relogio { flex: none; font: 14px/1 system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; }
+  .js #palco.quieto #barra { opacity: 0; pointer-events: none; }
+  #palco.quieto { cursor: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #d9b778; outline-offset: -2px; }
+  [hidden] { display: none !important; }
+  html:not(.js) #barra, html:not(.js) #grande { display: none; }
+
+  /* celular deitado: o vídeo já ocupa a tela */
   @media (orientation: landscape) and (max-height: 560px) {
     body { padding: 0; gap: 0; background: #000; }
     h1 { display: none; }
-    video { width: min(100vw - env(safe-area-inset-left) - env(safe-area-inset-right), 100dvh * 16 / 9); border-radius: 0; }
+    #palco { width: min(100vw, 100vh * 16 / 9); width: min(100vw, 100dvh * 16 / 9); border-radius: 0; }
   }
-  video:fullscreen { width: 100% !important; height: 100% !important; aspect-ratio: auto; border-radius: 0; object-fit: contain !important; }
-  video:-webkit-full-screen { width: 100% !important; height: 100% !important; aspect-ratio: auto; border-radius: 0; object-fit: contain !important; }
+  /* tela cheia da página */
+  #palco.cheia { position: fixed; inset: 0; z-index: 9; width: 100vw; height: 100vh; height: 100dvh; max-width: none; aspect-ratio: auto; border-radius: 0; }
+  /* celular em pé: gira o vídeo para aproveitar o comprimento da tela */
+  @media (orientation: portrait) and (max-width: 600px) {
+    #palco.cheia { inset: auto; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
+  }
 </style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <h1>Notório Natório</h1>
-<video src="trailer.mp4?v=2" poster="capa.jpg" controls playsinline preload="metadata"></video>
+<div id="palco">
+  <video id="v" src="trailer.mp4?v=2" poster="capa.jpg" controls playsinline webkit-playsinline preload="metadata"></video>
+  <button id="grande" type="button" aria-label="Assistir ao trailer">&#9654;&#xFE0E;</button>
+  <div id="barra" hidden>
+    <button id="tocar" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <input id="tempo" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição no trailer">
+    <span id="relogio">0:00</span>
+    <button id="tela" type="button" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path/></svg></button>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), v = $('v'), palco = $('palco'), barra = $('barra');
+  const PLAY = 'M7 4v16l13-8z', PAUSA = 'M6 4h4v16H6zM14 4h4v16h-4z',
+        ABRE = 'M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z',
+        FECHA = 'M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z';
+  let some, arrasta = false;
+  v.controls = false;                       // sem os controles do aparelho, que ampliam e cortam a imagem
+  const icone = (b, d) => b.querySelector('path').setAttribute('d', d);
+  const hora = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const alterna = () => v.paused ? v.play().catch(() => {}) : v.pause();
+  function mostra() {
+    palco.classList.remove('quieto'); clearTimeout(some);
+    if (!v.paused) some = setTimeout(() => arrasta || palco.classList.add('quieto'), 2600);
+  }
+  function estado() {
+    icone($('tocar'), v.paused ? PLAY : PAUSA); $('tocar').setAttribute('aria-label', v.paused ? 'Tocar' : 'Pausar');
+    $('grande').hidden = !v.paused; if (!v.paused) barra.hidden = false; mostra();
+  }
+  function relogio() {
+    if (!arrasta && v.duration) $('tempo').value = v.currentTime / v.duration * 1000;
+    $('relogio').textContent = hora(v.currentTime) + (v.duration ? ' / ' + hora(v.duration) : '');
+  }
+  const naTela = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function marca(sim) {
+    palco.classList.toggle('cheia', sim); icone($('tela'), sim ? FECHA : ABRE);
+    $('tela').setAttribute('aria-label', sim ? 'Sair da tela cheia' : 'Tela cheia');
+    document.body.style.overflow = sim ? 'hidden' : '';
+  }
+  async function tela() {
+    if (palco.classList.contains('cheia')) {
+      marca(false); if (naTela()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      return;
+    }
+    marca(true);
+    const raiz = document.documentElement, pede = !matchMedia('(pointer: coarse)').matches && (raiz.requestFullscreen || raiz.webkitRequestFullscreen);
+    // no celular fica só o CSS: pedir a tela cheia do aparelho faz o navegador mostrar o aviso de como sair
+    try { if (pede) { await pede.call(raiz); } } catch (e) {}
+  }
+  for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => marca(!!naTela()));
+  $('grande').onclick = $('tocar').onclick = alterna; $('tela').onclick = tela;
+  v.onclick = () => palco.classList.contains('quieto') ? mostra() : alterna();
+  palco.onpointermove = mostra;
+  $('tempo').oninput = e => { arrasta = true; if (v.duration) v.currentTime = e.target.value / 1000 * v.duration; };
+  $('tempo').onchange = () => { arrasta = false; mostra(); };
+  v.onplay = v.onpause = v.onended = estado; v.ontimeupdate = v.onloadedmetadata = relogio;
+  document.onkeydown = e => {
+    if (e.key === 'Escape' && palco.classList.contains('cheia') && !naTela()) marca(false);
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+    if (e.key === ' ') { e.preventDefault(); alterna(); } else if (e.key === 'f') tela();
+  };
+  barra.hidden = false; marca(false); estado(); relogio();
+})();
+</script>
 </body>
 </html>
